@@ -8,7 +8,7 @@
         "python",
         "mcp_server.py"
       ],
-      "environment": {
+      "env": {
         "PORTFOLIO_FILE": "kommer.xml"
       },
       "enabled": true
@@ -22,8 +22,9 @@
       "enabled": true
     },
     "yfmcp": {
-      "command": "docker",
-      "args": [
+      "type": "local",
+      "command": [
+        "docker",
         "run",
         "-i",
         "--rm",

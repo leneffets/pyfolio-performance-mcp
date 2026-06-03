@@ -21,6 +21,7 @@ source .venv/bin/activate  # Linux/Mac
 
 # Install dependencies
 pip install -r requirements.txt
+```
 
 Run the regression tests:
 
@@ -89,7 +90,7 @@ Add this to your project `opencode.json`:
     "portfolio": {
       "type": "local",
       "command": ["python", "mcp_server.py"],
-      "environment": {
+      "env": {
         "PORTFOLIO_FILE": "kommer.xml"
       },
       "enabled": true
@@ -126,7 +127,7 @@ Add a second MCP server to `opencode.json`:
     "portfolio": { ... },
     "extraetf": {
       "type": "local",
-      "command": ["./venv/bin/python", "extraetf_server.py"],
+      "command": ["python", "extraetf_server.py"],
       "enabled": true
     }
   }
@@ -141,7 +142,7 @@ Add a second MCP server to `opencode.json`:
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "yfinance": {
+    "yfmcp": {
       "type": "local",
       "command": ["docker", "run", "-i", "--rm", "narumi/yfinance-mcp"],
       "enabled": true
