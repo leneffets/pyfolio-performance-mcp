@@ -263,5 +263,6 @@ class Transaction(PortfolioPerformanceObject):
 
         return transaction
 
+
 from .cross_entry import CrossEntry  # noqa: E402
 from .portfolio import Portfolio  # noqa: E402

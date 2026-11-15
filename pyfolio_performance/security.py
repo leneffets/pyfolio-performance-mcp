@@ -1,5 +1,6 @@
 # pyright: reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false
 
+import sys
 from typing import Any
 
 from .date_object import DateObject
@@ -164,12 +165,12 @@ class Security(PortfolioPerformanceObject):
 
         prices = self.data.get("prices")
         if prices is None:
-            print(f"No price list found for {self}")
+            print(f"No price list found for {self}", file=sys.stderr)
             return 0
 
         price_list = prices.get("price")
         if price_list is None:
-            print(f"No price list found for {self}")
+            print(f"No price list found for {self}", file=sys.stderr)
             return 0
 
         if isinstance(price_list, dict):

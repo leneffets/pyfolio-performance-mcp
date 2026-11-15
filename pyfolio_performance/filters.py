@@ -157,4 +157,5 @@ class Filters:
         """
         return lambda x: f1(x) or f2(x)
 
+
 from .transaction import Transaction  # noqa: E402

@@ -5,6 +5,67 @@
 > References to old names in this file are historical — see the current
 > code for the actual API.
 
+## Round 4 — MCP Server & Library Bugfixes (November 2026)
+
+### R4.1 — Route diagnostic `print()` calls to `sys.stderr` (`stdio` MCP safety)
+
+MCP servers communicating over `stdio` use `stdout` exclusively for
+JSON-RPC messages. Diagnostic `print()` statements in `mcp_server.py`,
+`extraetf_server.py`, `security.py` (`get_most_recent_value`), and
+`account.py` (`_resolve_referenced_transactions`) wrote to `stdout`,
+which could corrupt the JSON-RPC stream on startup or when a security
+had no price history.
+
+**Fix** (`mcp_server.py`, `extraetf_server.py`, `security.py`,
+`account.py`): pass `file=sys.stderr` to all diagnostic `print()` calls.
+
+### R4.2 — `Portfolio.get_investment_into()` broken `Filters.fDate` call
+
+During the earlier `snake_case` migration, `Filters.fDate` was replaced
+by `Filters.f_before`, but `Portfolio.get_investment_into()` still called
+`Filters.fDate(before, None)` (masked by `# type: ignore[attr-defined]`),
+raising an `AttributeError` whenever `before` was passed.
+
+**Fix** (`portfolio.py`): convert string dates to `DateObject` and call
+`Filters.f_before(before_date)`.
+
+### R4.3 — Explicit UTF-8 encoding when opening XML exports
+
+`Portfolio.__init__` opened XML files with `open(filename)` without an
+explicit `encoding`, relying on the platform locale default.
+
+**Fix** (`portfolio.py`): use `open(filename, encoding="utf-8")`.
+
+### R4.4 — `load_portfolio(file_path=None)` respects CLI argument fallback
+
+When `mcp_server.py` was started with a positional XML file argument,
+calling `load_portfolio()` without `file_path` ignored `_default_portfolio_file()`
+and fell back directly to `os.environ.get("PORTFOLIO_FILE", "kommer.xml")`.
+
+**Fix** (`mcp_server.py`): use `_default_portfolio_file()` in both
+`load_portfolio()` and the `__main__` startup message.
+
+### R4.5 — Case-insensitive & substring fallback in `_get_security()`
+
+`_get_security(name)` required an exact string match against the XML
+security name (e.g. `"COCA-COLA CO.      DL-,25"`), causing tool calls
+like `get_transactions_for_security("Coca-Cola")` to fail.
+
+**Fix** (`mcp_server.py`): fall back to case-insensitive exact match and
+unique case-insensitive substring match before raising `ValueError`.
+
+### R4.6 — Strip Base64 `logo` data URIs from `_get_sec_info()`
+
+Portfolio Performance stores embedded Base64 PNG icons under the `logo`
+custom attribute. Returning these in `get_portfolio_summary`,
+`get_depots`, and `get_securities` added ~40 KB of non-informative
+Base64 payload per tool call.
+
+**Fix** (`mcp_server.py`): exclude `"logo"` from `custom_attributes` in
+`_get_sec_info()`.
+
+---
+
 ## Round 3 — Hardening of existing fixes (May 2026)
 
 Code review pass on the Round 1 fixes — corrected a few edge cases the

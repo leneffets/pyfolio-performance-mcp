@@ -6,6 +6,7 @@ Exposes Portfolio Performance XML data through MCP tools for AI agents.
 """
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from pyfolio_performance.transaction import Transaction
 mcp = FastMCP("Portfolio Performance")
 
 portfolio: Portfolio | None = None
+loaded_file_path: Path | None = None
 
 
 # =============================================================================
@@ -44,17 +46,32 @@ def _require_portfolio() -> Portfolio:
 
 
 def _load_portfolio_impl(file_path: str) -> None:
-    global portfolio  # noqa: PLW0603
+    global loaded_file_path, portfolio  # noqa: PLW0603
     path = Path(file_path)
     if not path.exists():
         raise FileNotFoundError(f"File not found: {file_path}")
+    absolute_path = path.absolute()
     reset()
-    portfolio = Portfolio(str(path.absolute()))
+    portfolio = Portfolio(str(absolute_path))
+    loaded_file_path = absolute_path
+
+
+def _default_portfolio_file() -> str:
+    portfolio_file_arg = _portfolio_file_arg()
+    if portfolio_file_arg is not None:
+        return portfolio_file_arg
+    return os.environ.get("PORTFOLIO_FILE", "kommer.xml")
+
+
+def _portfolio_file_arg() -> str | None:
+    if len(sys.argv) > 1 and sys.argv[1].lower().endswith(".xml"):
+        return sys.argv[1]
+    return None
 
 
 _auto_load_error = None
 try:
-    _load_portfolio_impl(os.environ.get("PORTFOLIO_FILE", "kommer.xml"))
+    _load_portfolio_impl(_default_portfolio_file())
 except Exception as e:
     _auto_load_error = str(e)
 
@@ -88,7 +105,7 @@ def _get_sec_info(sec: Security, shares: float) -> dict[str, Any]:
         info["ticker_symbol"] = sec.ticker_symbol
     if sec.currency_code:
         info["currency_code"] = sec.currency_code
-    attrs = sec.get_custom_attributes()
+    attrs = {k: v for k, v in sec.get_custom_attributes().items() if k != "logo"}
     if attrs:
         info["custom_attributes"] = attrs
     return info
@@ -96,9 +113,16 @@ def _get_sec_info(sec: Security, shares: float) -> dict[str, Any]:
 
 def _get_security(name: str) -> Security:
     sec = Security.get_security_by_name(name)
-    if sec is None:
-        raise ValueError(f"Security not found: {name}")
-    return sec
+    if sec is not None:
+        return sec
+    query = name.strip().lower()
+    for candidate in Security.security_name_map.values():
+        if candidate.get_name().lower() == query:
+            return candidate
+    matches = [c for c in Security.security_name_map.values() if query in c.get_name().lower()]
+    if len(matches) == 1:
+        return matches[0]
+    raise ValueError(f"Security not found: {name}")
 
 
 # =============================================================================
@@ -113,8 +137,23 @@ def ping() -> dict[str, Any]:
     Returns:
         status: "ok"
         message: server description
+        loaded_file: absolute path to the currently loaded XML file
+        portfolio_file_env: PORTFOLIO_FILE value visible to this server process
+        portfolio_file_arg: XML file argument passed to this server process
+        auto_load_error: initial load error, if any
+        cwd: current working directory used for relative paths
+        python_executable: Python interpreter running this server
     """
-    return {"status": "ok", "message": "Portfolio Performance MCP running"}
+    return {
+        "status": "ok",
+        "message": "Portfolio Performance MCP running",
+        "loaded_file": str(loaded_file_path) if loaded_file_path else None,
+        "portfolio_file_env": os.environ.get("PORTFOLIO_FILE"),
+        "portfolio_file_arg": _portfolio_file_arg(),
+        "auto_load_error": _auto_load_error,
+        "cwd": str(Path.cwd()),
+        "python_executable": sys.executable,
+    }
 
 
 @mcp.tool
@@ -132,7 +171,7 @@ def load_portfolio(file_path: str | None = None) -> dict[str, Any]:
         message: confirmation with the loaded filename
     """
     if file_path is None:
-        file_path = os.environ.get("PORTFOLIO_FILE", "kommer.xml")
+        file_path = _default_portfolio_file()
     _load_portfolio_impl(file_path)
     return {"message": f"Loaded: {Path(file_path).name}"}
 
@@ -148,9 +187,10 @@ def reload_portfolio() -> dict[str, Any]:
         message: confirmation with the reloaded filename
     """
     _require_portfolio()
-    file_path = os.environ.get("PORTFOLIO_FILE", "kommer.xml")
-    _load_portfolio_impl(file_path)
-    return {"message": f"Reloaded: {Path(file_path).name}"}
+    if loaded_file_path is None:
+        raise RuntimeError("No loaded portfolio file path recorded")
+    _load_portfolio_impl(str(loaded_file_path))
+    return {"message": f"Reloaded: {loaded_file_path.name}"}
 
 
 @mcp.tool
@@ -602,9 +642,12 @@ def get_performance_by_year() -> dict[str, Any]:
 # =============================================================================
 
 if __name__ == "__main__":
-    print(f"Portfolio Performance MCP - using {os.environ.get('PORTFOLIO_FILE', 'kommer.xml')}")
+    print(
+        f"Portfolio Performance MCP - using {_default_portfolio_file()}",
+        file=sys.stderr,
+    )
     if _auto_load_error:
-        print(f"Auto-load error: {_auto_load_error}")
+        print(f"Auto-load error: {_auto_load_error}", file=sys.stderr)
     else:
-        print("Auto-load: OK")
+        print("Auto-load: OK", file=sys.stderr)
     mcp.run()

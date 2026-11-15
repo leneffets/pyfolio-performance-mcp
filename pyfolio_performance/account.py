@@ -1,5 +1,6 @@
 # pyright: reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false
 
+import sys
 from typing import Any
 
 from .helpers import combine_paths
@@ -151,9 +152,7 @@ class Account(PortfolioPerformanceObject):
             #
             # The @reference on a transaction node is relative to that node itself,
             # so the base is: <account.reference_path>/transactions/account-transaction
-            account_tx_base = (
-                self.content["referencePath"] + "/transactions/account-transaction"
-            )
+            account_tx_base = self.content["referencePath"] + "/transactions/account-transaction"
             abs_path = combine_paths(account_tx_base, ref_path)
 
             try:
@@ -163,7 +162,7 @@ class Account(PortfolioPerformanceObject):
             except Exception as e:
                 # Path lookup itself failed — surface as repr, do not crash
                 # the rest of the resolution loop.
-                print(f"Reference lookup failed for {abs_path}: {e!r}")
+                print(f"Reference lookup failed for {abs_path}: {e!r}", file=sys.stderr)
                 continue
 
             if resolved is None:
@@ -190,6 +189,7 @@ class Account(PortfolioPerformanceObject):
         if self.name is not None:
             return f"Account/{self.name}: {self.get_balance()}"
         return f"Account/{self.reference}: {self.get_balance()}"
+
 
 from .portfolio import Portfolio  # noqa: E402
 from .transaction import Transaction  # noqa: E402

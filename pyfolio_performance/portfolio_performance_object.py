@@ -127,4 +127,5 @@ class PortfolioPerformanceObject:
 
         self.copy_from(other)
 
+
 from .portfolio import Portfolio  # noqa: E402

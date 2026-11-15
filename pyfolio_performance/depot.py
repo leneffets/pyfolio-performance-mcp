@@ -177,6 +177,7 @@ class Depot(PortfolioPerformanceObject):
     def __repr__(self) -> str:
         return f"Depot/{self.name}"
 
+
 from .account import Account  # noqa: E402
 from .portfolio import Portfolio  # noqa: E402
 from .transaction import Transaction  # noqa: E402

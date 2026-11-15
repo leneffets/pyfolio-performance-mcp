@@ -4,6 +4,7 @@ from typing import Any
 
 import xmltodict
 
+from .date_object import DateObject
 from .security import Security
 
 
@@ -51,7 +52,7 @@ class Portfolio:
         Portfolio._reset_class_state()
 
         Portfolio.currentPortfolio = self  # type: ignore[attr-defined]
-        with open(filename) as f:
+        with open(filename, encoding="utf-8") as f:
             xml_content = f.read()
         self.content = xmltodict.parse(xml_content)
 
@@ -236,7 +237,8 @@ class Portfolio:
         clusters: dict[str, int] = {"value": 0}
         my_filter = Filters.f_security_transaction(security)
         if before is not None:
-            my_filter = Filters.f_and(my_filter, Filters.fDate(before, None))  # type: ignore[attr-defined]
+            before_date = DateObject(before) if isinstance(before, str) else before
+            my_filter = Filters.f_and(my_filter, Filters.f_before(before_date))
 
         def fn_cluster(x: Any, y: Any) -> str:
             return "value"

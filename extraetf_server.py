@@ -21,6 +21,7 @@ How it works:
 
 import json
 import ssl
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -370,5 +371,5 @@ def get_etf_dividends(isin: str) -> dict:
 # =============================================================================
 
 if __name__ == "__main__":
-    print("ExtraETF MCP running")
+    print("ExtraETF MCP running", file=sys.stderr)
     mcp.run()

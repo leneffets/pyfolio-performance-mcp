@@ -30,18 +30,14 @@ def transaction_totals(portfolio: Portfolio, scope: str) -> dict[str, int | floa
 def holdings(portfolio: Portfolio) -> dict[str, dict[str, float]]:
     return {
         depot.get_name(): {
-            security.get_name(): shares
-            for security, shares in depot.get_securities().items()
+            security.get_name(): shares for security, shares in depot.get_securities().items()
         }
         for depot in portfolio.get_depots()
     }
 
 
 def account_balances(portfolio: Portfolio) -> dict[str, int]:
-    return {
-        account.get_name(): account.get_balance()
-        for account in portfolio.get_accounts()
-    }
+    return {account.get_name(): account.get_balance() for account in portfolio.get_accounts()}
 
 
 @pytest.mark.parametrize(
@@ -216,11 +212,12 @@ def test_loading_second_portfolio_resets_global_security_maps() -> None:
 def test_security_lookup_and_price_scale_from_original_fixture() -> None:
     portfolio = load_fixture(FIXTURES / "security_tax_and_fee_account_transactions.xml")
     securities: dict[str, Any] = {
-        security.get_name(): security
-        for security in portfolio.get_securities()
+        security.get_name(): security for security in portfolio.get_securities()
     }
 
     assert securities["Sap AG"].ticker_symbol == "SAP.DE"
     assert securities["Sap AG"].currency_code == "EUR"
     assert securities["Sap AG"].get_most_recent_value() == pytest.approx(0.8463)
     assert Security.get_security_by_name("Adidas AG") is securities["Adidas AG"]
+    assert portfolio.get_investment_into(securities["Adidas AG"], before="2099-12-31") != 0
+    assert portfolio.get_investment_into(securities["Adidas AG"], before="1900-01-01") == 0
