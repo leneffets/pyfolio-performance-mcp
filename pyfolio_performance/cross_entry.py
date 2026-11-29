@@ -35,14 +35,26 @@ class CrossEntry(PortfolioPerformanceObject):
 
     @staticmethod
     def cross_entry_portfolio_transfer(next_entry: Any) -> None:
-        other_depot = next_entry.content["portfolioFrom"]
-        transaction_from = next_entry.content["transactionFrom"]
-        if other_depot is None or transaction_from is None:
-            return
+        def append_transaction(depot: Any, transaction: Any) -> None:
+            if depot is None or transaction is None:
+                return
+            depot.resolve_reference()
+            transaction.resolve_reference()
+            transaction_uuid = transaction.content.get("uuid")
+            if transaction_uuid and any(
+                item.content.get("uuid") == transaction_uuid for item in depot.transactions
+            ):
+                return
+            depot.transactions.append(transaction)
 
-        other_depot.resolve_reference()
-        transaction_from.resolve_reference()
-        other_depot.transactions.append(transaction_from)
+        append_transaction(
+            next_entry.content.get("portfolioFrom"),
+            next_entry.content.get("transactionFrom"),
+        )
+        append_transaction(
+            next_entry.content.get("portfolioTo"),
+            next_entry.content.get("transactionTo"),
+        )
 
     @staticmethod
     def cross_entry_account_transfer(next_entry: Any) -> None:
